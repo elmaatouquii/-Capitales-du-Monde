@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte Interactive des Capitales du Monde</title>
+    
+    <!-- Leaflet CSS et JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: row;
+            height: 600px;
+        }
+        
+        #map {
+            flex: 2;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .info-panel {
+            flex: 1;
+            background: white;
+            padding: 25px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .info-panel h2 {
+            color: #333;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .country-info {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s ease;
+        }
+        
+        .country-info:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .country-name {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .info-item {
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            font-size: 1.1em;
+        }
+        
+        .info-item i {
+            width: 30px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+        
+        .info-item span {
+            color: #555;
+            font-weight: 500;
+            margin-right: 10px;
+            min-width: 80px;
+        }
+        
+        .info-item .value {
+            color: #333;
+            font-weight: 400;
+            flex: 1;
+        }
+        
+        .capital-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .search-box {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .loading i {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            #map {
+                height: 400px;
+            }
+            
+            .info-panel {
+                border-left: none;
+                border-top: 1px solid #eee;
+            }
+            
+            header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-globe-americas"></i> Atlas des Capitales du Monde</h1>
+            <p>Explorez les capitales de tous les pays et découvrez leurs informations essentielles</p>
+        </header>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔍 Rechercher un pays ou une capitale...">
+        </div>
+        
+        <div class="main-content">
+            <div id="map"></div>
+            
+            <div class="info-panel" id="infoPanel">
+                <h2><i class="fas fa-info-circle"></i> Détails du pays</h2>
+                <div id="countryDetails">
+                    <div class="loading">
+                        <i class="fas fa-map-marked-alt"></i>
+                        <p>Cliquez sur un pays sur la carte pour voir ses informations</p>
+                    </div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalCountries">195</div>
+                        <div class="stat-label">Pays</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalContinents">6</div>
+                        <div class="stat-label">Continents</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalCurrencies">150+</div>
+                        <div class="stat-label">Monnaies</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialisation de la carte
+        const map = L.map('map').setView([20, 0], 2);
+        
+        // Ajout du fond de carte
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Base de données des pays et capitales
+        const countriesData = [
+            {
+                name: "France",
+                capital: "Paris",
+                coordinates: [48.8566, 2.3522],
+                language: "Français",
+                currency: "Euro (EUR)",
+                continent: "Europe",
+                population: "67.4 millions",
+                area: "551 695 km²"
+            },
+            {
+                name: "Allemagne",
+                capital: "Berlin",
+                coordinates: [52.52, 13.405],
+                language: "Allemand",
+                currency: "Euro (EUR)",
+                continent: "Europe",
+                population: "83.2 millions",
+                area: "357 582 km²"
+            },
+            {
+                name: "Italie",
+                capital: "Rome",
+                coordinates: [41.9028, 12.4964],
+                language: "Italien",
+                currency: "Euro (EUR)",
+                continent: "Europe",
+                population: "60.4 millions",
+                area: "301 340 km²"
+            },
+            {
+                name: "Espagne",
+                capital: "Madrid",
+                coordinates: [40.4168, -3.7038],
+                language: "Espagnol",
+                currency: "Euro (EUR)",
+                continent: "Europe",
+                population: "47.4 millions",
+                area: "505 990 km²"
+            },
+            {
+                name: "Royaume-Uni",
+                capital: "Londres",
+                coordinates: [51.5074, -0.1278],
+                language: "Anglais",
+                currency: "Livre sterling (GBP)",
+                continent: "Europe",
+                population: "67.2 millions",
+                area: "242 495 km²"
+            },
+            {
+                name: "États-Unis",
+                capital: "Washington D.C.",
+                coordinates: [38.9072, -77.0369],
+                language: "Anglais",
+                currency: "Dollar américain (USD)",
+                continent: "Amérique du Nord",
+                population: "331 millions",
+                area: "9 833 517 km²"
+            },
+            {
+                name: "Canada",
+                capital: "Ottawa",
+                coordinates: [45.4215, -75.6972],
+                language: "Anglais, Français",
+                currency: "Dollar canadien (CAD)",
+                continent: "Amérique du Nord",
+                population: "38 millions",
+                area: "9 984 670 km²"
+            },
+            {
+                name: "Mexique",
+                capital: "Mexico",
+                coordinates: [19.4326, -99.1332],
+                language: "Espagnol",
+                currency: "Peso mexicain (MXN)",
+                continent: "Amérique du Nord",
+                population: "126 millions",
+                area: "1 964 375 km²"
+            },
+            {
+                name: "Brésil",
+                capital: "Brasília",
+                coordinates: [-15.7975, -47.8919],
+                language: "Portugais",
+                currency: "Real brésilien (BRL)",
+                continent: "Amérique du Sud",
+                population: "213 millions",
+                area: "8 516 000 km²"
+            },
+            {
+                name: "Argentine",
+                capital: "Buenos Aires",
+                coordinates: [-34.6037, -58.3816],
+                language: "Espagnol",
+                currency: "Peso argentin (ARS)",
+                continent: "Amérique du Sud",
+                population: "45.4 millions",
+                area: "2 780 400 km²"
+            },
+            {
+                name: "Japon",
+                capital: "Tokyo",
+                coordinates: [35.6762, 139.6503],
+                language: "Japonais",
+                currency: "Yen (JPY)",
+                continent: "Asie",
+                population: "125.8 millions",
+                area: "377 975 km²"
+            },
+            {
+                name: "Chine",
+                capital: "Pékin",
+                coordinates: [39.9042, 116.4074],
+                language: "Chinois (Mandarin)",
+                currency: "Yuan (CNY)",
+                continent: "Asie",
+                population: "1.41 milliard",
+                area: "9 596 961 km²"
+            },
+            {
+                name: "Inde",
+                capital: "New Delhi",
+                coordinates: [28.6139, 77.2090],
+                language: "Hindi, Anglais",
+                currency: "Roupie indienne (INR)",
+                continent: "Asie",
+                population: "1.38 milliard",
+                area: "3 287 263 km²"
+            },
+            {
+                name: "Russie",
+                capital: "Moscou",
+                coordinates: [55.7558, 37.6173],
+                language: "Russe",
+                currency: "Rouble (RUB)",
+                continent: "Europe/Asie",
+                population: "146.2 millions",
+                area: "17 098 246 km²"
+            },
+            {
+                name: "Australie",
+                capital: "Canberra",
+                coordinates: [-35.2809, 149.1300],
+                language: "Anglais",
+                currency: "Dollar australien (AUD)",
+                continent: "Océanie",
+                population: "25.7 millions",
+                area: "7 692 024 km²"
+            },
+            {
+                name: "Égypte",
+                capital: "Le Caire",
+                coordinates: [30.0444, 31.2357],
+                language: "Arabe",
+                currency: "Livre égyptienne (EGP)",
+                continent: "Afrique",
+                population: "104 millions",
+                area: "1 001 449 km²"
+            },
+            {
+                name: "Afrique du Sud",
+                capital: "Pretoria",
+                coordinates: [-25.746, 28.188],
+                language: "11 langues officielles",
+                currency: "Rand (ZAR)",
+                continent: "Afrique",
+                population: "60 millions",
+                area: "1 221 037 km²"
+            },
+            {
+                name: "Nigeria",
+                capital: "Abuja",
+                coordinates: [9.0579, 7.4951],
+                language: "Anglais",
+                currency: "Naira (NGN)",
+                continent: "Afrique",
+                population: "206 millions",
+                area: "923 768 km²"
+            },
+            {
+                name: "Arabie Saoudite",
+                capital: "Riyad",
+                coordinates: [24.7136, 46.6753],
+                language: "Arabe",
+                currency: "Riyal (SAR)",
+                continent: "Asie",
+                population: "34.8 millions",
+                area: "2 149 690 km²"
+            },
+            {
+                name: "Turquie",
+                capital: "Ankara",
+                coordinates: [39.9334, 32.8597],
+                language: "Turc",
+                currency: "Lire turque (TRY)",
+                continent: "Asie/Europe",
+                population: "84.3 millions",
+                area: "783 562 km²"
+            }
+        ];
+        
+        // Stockage des marqueurs
+        const markers = [];
+        
+        // Fonction pour formater les informations du pays
+        function displayCountryInfo(country) {
+            const details = document.getElementById('countryDetails');
+            details.innerHTML = `
+                <div class="country-info">
+                    <div class="country-name">
+                        <i class="fas fa-flag"></i> ${country.name}
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-city"></i>
+                        <span>Capitale:</span>
+                        <div class="value">${country.capital}</div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-language"></i>
+                        <span>Langue(s):</span>
+                        <div class="value">${country.language}</div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span>Monnaie:</span>
+                        <div class="value">${country.currency}</div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-globe"></i>
+                        <span>Continent:</span>
+                        <div class="value">${country.continent}</div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-users"></i>
+                        <span>Population:</span>
+                        <div class="value">${country.population}</div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-map"></i>
+                        <span>Superficie:</span>
+                        <div class="value">${country.area}</div>
+                    </div>
+                    <div class="capital-badge">
+                        <i class="fas fa-star"></i> Capitale: ${country.capital}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Création des marqueurs personnalisés
+        countriesData.forEach(country => {
+            // Icône personnalisée pour la capitale
+            const customIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">
+                        <i class="fas fa-map-marker-alt" style="font-size: 16px;"></i>
+                       </div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 30],
+                popupAnchor: [0, -30]
+            });
+            
+            const marker = L.marker(country.coordinates, { icon: customIcon }).addTo(map);
+            
+            // Popup avec informations basiques
+            marker.bindPopup(`
+                <b style="color: #667eea; font-size: 16px;">${country.capital}</b><br>
+                <span style="color: #333;">${country.name}</span><br>
+                <i class="fas fa-language" style="color: #667eea;"></i> ${country.language}<br>
+                <i class="fas fa-money-bill-wave" style="color: #667eea;"></i> ${country.currency}
+            `);
+            
+            // Gestionnaire d'événement pour le clic
+            marker.on('click', function() {
+                displayCountryInfo(country);
+                map.setView(country.coordinates, 5);
+            });
+            
+            markers.push(marker);
+        });
+        
+        // Fonction de recherche
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            if (searchTerm.length < 2) return;
+            
+            const foundCountry = countriesData.find(country => 
+                country.name.toLowerCase().includes(searchTerm) || 
+                country.capital.toLowerCase().includes(searchTerm)
+            );
+            
+            if (foundCountry) {
+                displayCountryInfo(foundCountry);
+                map.setView(foundCountry.coordinates, 5);
+                
+                // Animation du marqueur correspondant
+                markers.forEach(marker => {
+                    const markerLatLng = marker.getLatLng();
+                    if (markerLatLng.lat === foundCountry.coordinates[0] && 
+                        markerLatLng.lng === foundCountry.coordinates[1]) {
+                        marker.openPopup();
+                    }
+                });
+            }
+        });
+        
+        // Afficher un pays par défaut
+        displayCountryInfo(countriesData[0]);
+        
+        // Ajuster la carte pour afficher tous les marqueurs
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.2));
+        
+        // Animation de bienvenue
+        setTimeout(() => {
+            markers[0].openPopup();
+        }, 1000);
+    </script>
+</body>
+</html>
